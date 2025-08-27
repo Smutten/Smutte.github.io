@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E3+ Trainer Mobile</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f0f0f0;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    h1 {
+      font-size: 1.4em;
+      margin: 10px;
+    }
+    #stimulus {
+      font-size: 2em;
+      margin: auto;
+      white-space: pre;
+    }
+    #controls {
+      display: flex;
+      justify-content: space-around;
+      padding: 10px;
+      background: #ddd;
+    }
+    button {
+      font-size: 2em;
+      flex: 1;
+      margin: 5px;
+      padding: 15px;
+      border-radius: 10px;
+      border: none;
+    }
+    #yesBtn { background: #4CAF50; color: white; }
+    #noBtn { background: #f44336; color: white; }
+    #stats {
+      font-size: 0.9em;
+      padding: 5px;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <h1>E3+ Mobilträning</h1>
+  <div id="stimulus">Tryck Start för att börja</div>
+  <div id="controls">
+    <button id="yesBtn">🟢 JA</button>
+    <button id="startBtn">▶️ Start</button>
+    <button id="noBtn">🔴 NEJ</button>
+  </div>
+  <div id="stats"></div>
+
+  <script>
+    let running = false;
+    let correct = 0, wrong = 0, total = 0;
+    let currentTarget = false;
+    let stimTimeout;
+
+    function generateStimulus() {
+      let grid = [[" "," "," "],[" ","E"," "],[" "," "," "]];
+      let dots = Math.floor(Math.random() * 5);
+      let positions = [
+        [0,0],[0,1],[0,2],
+        [1,0],       [1,2],
+        [2,0],[2,1],[2,2]
+      ];
+      let chosen = [];
+      while(chosen.length < dots) {
+        let i = Math.floor(Math.random() * positions.length);
+        if(!chosen.includes(i)) chosen.push(i);
+      }
+      chosen.forEach(i => { let [r,c]=positions[i]; grid[r][c]="•"; });
+      currentTarget = (grid[1][1] === "E" && dots === 3);
+      return grid.map(row=>row.join(" ")).join("\n");
+    }
+
+    function showStimulus() {
+      document.getElementById("stimulus").textContent = generateStimulus();
+      stimTimeout = setTimeout(showStimulus, 1500);
+      total++;
+      updateStats();
+    }
+
+    function updateStats() {
+      document.getElementById("stats").textContent =
+        `Rätt: ${correct} | Fel: ${wrong} | Totalt: ${total}`;
+    }
+
+    function handleResponse(answer) {
+      if (!running) return;
+      if ((answer && currentTarget) || (!answer && !currentTarget)) {
+        correct++;
+      } else {
+        wrong++;
+      }
+      updateStats();
+    }
+
+    document.getElementById("yesBtn").onclick = () => handleResponse(true);
+    document.getElementById("noBtn").onclick = () => handleResponse(false);
+    document.getElementById("startBtn").onclick = () => {
+      if (!running) {
+        running = true; correct=wrong=total=0;
+        updateStats();
+        showStimulus();
+        document.getElementById("startBtn").textContent="⏹️ Stop";
+      } else {
+        running = false;
+        clearTimeout(stimTimeout);
+        document.getElementById("stimulus").textContent="Stoppat";
+        document.getElementById("startBtn").textContent="▶️ Start";
+      }
+    };
+
+    // Svepgester (uppåt = JA, nedåt = NEJ)
+    let startY = null;
+    document.addEventListener("touchstart", e => {
+      startY = e.touches[0].clientY;
+    });
+    document.addEventListener("touchend", e => {
+      if (startY === null) return;
+      let endY = e.changedTouches[0].clientY;
+      let dy = endY - startY;
+      if (dy < -50) handleResponse(true);  // svep upp
+      if (dy > 50) handleResponse(false); // svep ner
+      startY = null;
+    });
+  </script>
+</body>
+</html>
